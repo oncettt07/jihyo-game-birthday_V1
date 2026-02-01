@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JIHYO Memory Match - 18 Unique Photos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --twice-pink: #ff4081; --twice-apricot: #f68a5c; --dark: #121212; --gold: #ffd700; }
+        body { font-family: 'Kanit', sans-serif; background-color: var(--dark); color: white; margin: 0; padding: 10px; text-align: center; overflow-x: hidden; }
+        .container { max-width: 600px; margin: auto; }
+        .game-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 15px 0; perspective: 1000px; }
+        .card { width: 100%; aspect-ratio: 1; position: relative; cursor: pointer; transform-style: preserve-3d; transition: transform 0.5s; }
+        .card.flipped { transform: rotateY(180deg); }
+        .card.matched { transform: rotateY(180deg) scale(0.92); cursor: default; }
+        .card.matched .card-back { border: 2px solid var(--gold); box-shadow: 0 0 10px var(--gold); filter: brightness(1.1); }
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; border: 1px solid #333; }
+        .card-front { background: linear-gradient(45deg, var(--twice-pink), var(--twice-apricot)); color: white; }
+        .card-back { background: #222; transform: rotateY(180deg); padding: 3px; box-sizing: border-box; }
+        .card-back img { width: 100%; height: 100%; border-radius: 5px; object-fit: cover; pointer-events: none; }
+        .candy-bong { position: fixed; font-size: 30px; pointer-events: none; z-index: 5000; }
+        .confetti { position: fixed; width: 8px; height: 8px; z-index: 4500; pointer-events: none; border-radius: 2px; }
+        #winnerOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, rgba(255,64,129,0.95) 0%, rgba(18,18,18,1) 100%); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; }
+        .winner-box { background: rgba(255, 255, 255, 0.1); padding: 30px 15px; border-radius: 30px; border: 2px solid var(--gold); box-shadow: 0 0 40px rgba(255, 215, 0, 0.3); backdrop-filter: blur(10px); width: 85%; max-width: 400px; }
+        .btn-restart { background: var(--twice-pink); color: white; border: none; padding: 10px 25px; border-radius: 25px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 style="color: var(--twice-pink); font-size: 24px;">🍭 Happy Birthday JIHYO #HappyJIHYOday
+</h1>
+    <div style="font-size: 18px; margin-bottom: 5px; font-weight: bold;">เวลา: <span id="timer" style="color: var(--twice-apricot);">0</span> วินาที</div>
+    <div id="gameGrid" class="game-grid"></div>
+    <button class="btn-restart" onclick="resetGame()">เริ่มใหม่ / ล้างกระดาน</button>
+</div>
+
+<div id="winnerOverlay">
+    <div class="winner-box">
+        <div style="color: var(--gold); letter-spacing: 2px; font-weight: bold;">✨ JIHYO LOVER ✨</div>
+        <h1 style="font-size: 38px; margin: 10px 0; color: #fff;">เก่งมาก!</h1>
+        <div id="finalTime" style="color: var(--gold); font-size: 24px; font-weight: bold; margin: 10px 0;"></div>
+        <button class="btn-restart" style="background: #fff; color: var(--twice-pink);" onclick="resetGame()">เล่นอีกรอบ 🍭</button>
+    </div>
+</div>
+
+<script>
+    const jihyoPhotos = {
+        "pic1": "https://i.pinimg.com/736x/02/95/32/029532014d5d330154561af23b9bffb3.jpg",
+        "pic2": "https://i.pinimg.com/736x/fd/5f/ca/fd5fcae5c613b6fe53497f38be79a387.jpg",
+        "pic3": "https://i.pinimg.com/736x/36/89/62/368962c862003b79b4d889c38c59fee0.jpg",
+        "pic4": "https://i.pinimg.com/1200x/ac/ca/c1/accac1187d81c3e1f6bfa2dd32541f0d.jpg",
+        "pic5": "https://i.pinimg.com/1200x/64/96/e2/6496e29ee36b4e6fdf9910f38f4e2123.jpg",
+        "pic6": "https://i.pinimg.com/736x/8e/ab/b0/8eabb033ac09d86400f2d44b2c02e898.jpg",
+        "pic7": "https://i.pinimg.com/736x/9f/7d/42/9f7d4296aaabc8375d399a185a4e0969.jpg",
+        "pic8": "https://i.pinimg.com/736x/24/f0/37/24f03713b710082eb885330ff33f4dce.jpg",
+        "pic9": "https://i.pinimg.com/736x/8c/3c/8d/8c3c8da8c153b2872b03b13a31848c1e.jpg",
+        "pic10": "https://i.pinimg.com/1200x/e5/48/99/e548992e11cb7e26f02090550b0359fa.jpg",
+        "pic11": "https://i.pinimg.com/736x/95/ac/fc/95acfcd8fcfb82977dfeca7d23452041.jpg",
+        "pic12": "https://i.pinimg.com/736x/14/14/c6/1414c6e2945fd1ef63b6015abb589676.jpg",
+        "pic13": "https://i.pinimg.com/736x/41/d3/17/41d317e95c6856260feaf1da92e279c2.jpg",
+        "pic14": "https://i.pinimg.com/736x/b8/ce/d8/b8ced8f3776bee05ea523e14a8900bfa.jpg",
+        "pic15": "https://i.pinimg.com/736x/00/25/ac/0025ac0cc9d1d37d45256e72a393b360.jpg",
+        "pic16": "https://i.pinimg.com/736x/93/57/56/935756f5683dcd400367634c05c6dd1c.jpg",
+        "pic17": "https://i.pinimg.com/736x/40/f2/73/40f273766e2a4210ab8e75eb791db99f.jpg",
+        "pic18": "https://i.pinimg.com/736x/ba/9c/c0/ba9cc0c9b7a96d024b653d31f0354ac8.jpg"
+    };
+
+    let flippedCards = [];
+    let matchedCount = 0;
+    let seconds = 0;
+    let timerInterval;
+    let isLocked = false;
+
+    function initGame() {
+        const photoKeys = Object.keys(jihyoPhotos);
+        const gameCards = [...photoKeys, ...photoKeys].sort(() => Math.random() - 0.5);
+        const grid = document.getElementById('gameGrid');
+        grid.innerHTML = '';
+        matchedCount = 0;
+        seconds = 0;
+        document.getElementById('timer').innerText = seconds;
+        startTimer();
+        gameCards.forEach(id => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.name = id;
+            card.innerHTML = `
+                <div class="card-face card-front">🍭</div>
+                <div class="card-face card-back"><img src="${jihyoPhotos[id]}"></div>
+            `;
+            card.onclick = () => flipCard(card);
+            grid.appendChild(card);
+        });
+    }
+
+    function flipCard(card) {
+        if (isLocked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+        card.classList.add('flipped');
+        flippedCards.push(card);
+        if (flippedCards.length === 2) {
+            isLocked = true;
+            checkMatch();
+        }
+    }
+
+    function checkMatch() {
+        const [card1, card2] = flippedCards;
+        if (card1.dataset.name === card2.dataset.name) {
+            card1.classList.add('matched');
+            card2.classList.add('matched');
+            matchedCount += 2;
+            const rect = card2.getBoundingClientRect();
+            for(let i=0; i<8; i++) spawnCandy(rect.left + rect.width/2, rect.top + rect.height/2);
+            flippedCards = [];
+            isLocked = false;
+            if (matchedCount === 36) gameWin();
+        } else {
+            setTimeout(() => {
+                card1.classList.remove('flipped');
+                card2.classList.remove('flipped');
+                flippedCards = [];
+                isLocked = false;
+            }, 800);
+        }
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            seconds++;
+            document.getElementById('timer').innerText = seconds;
+        }, 1000);
+    }
+
+    function gameWin() {
+        clearInterval(timerInterval);
+        spawnConfetti();
+        document.getElementById('finalTime').innerText = `ใช้เวลาไป ${seconds} วินาที`;
+        setTimeout(() => { document.getElementById('winnerOverlay').style.display = 'flex'; }, 800);
+    }
+
+    function resetGame() {
+        document.getElementById('winnerOverlay').style.display = 'none';
+        initGame();
+    }
+
+    function spawnCandy(x, y) {
+        const p = document.createElement('div');
+        p.className = 'candy-bong'; p.innerText = '🍭';
+        document.body.appendChild(p);
+        const dX = (Math.random()-0.5) * 400;
+        const dY = (Math.random()-0.5) * 400;
+        p.animate([{transform:`translate(${x}px,${y}px) scale(1)`, opacity:1}, 
+                   {transform:`translate(${x+dX}px,${y+dY}px) scale(0) rotate(720deg)`, opacity:0}], 1200).onfinish = () => p.remove();
+    }
+
+    function spawnConfetti() {
+        for(let i=0; i<80; i++) {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random()*100 + 'vw';
+            c.style.backgroundColor = ['#ff4081','#f68a5c','#ffd700','#ffffff'][Math.floor(Math.random()*4)];
+            document.body.appendChild(c);
+            c.animate([{top:'-10vh', transform:'rotate(0deg)'}, {top:'110vh', transform:'rotate(1000deg)'}], 
+                      {duration: Math.random()*2000+2500, easing:'ease-out'}).onfinish = () => c.remove();
+        }
+    }
+    initGame();
+</script>
+</body>
+</html>
